@@ -1,0 +1,3 @@
+# includes/ holds shared code that pages load with require. It is never
+# meant to be opened directly in the browser.
+Require all denied

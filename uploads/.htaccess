@@ -1,0 +1,22 @@
+# uploads/.htaccess: security rules for uploaded files.
+#
+# 1) Never run PHP (or other scripts) from this folder, even if someone
+#    manages to upload a file named evil.php.
+<FilesMatch "\.(php\d?|phtml|phar|pht|cgi|pl|py|sh)$">
+    Require all denied
+</FilesMatch>
+RemoveHandler .php .php5 .php7 .php8 .phtml .phar .pht
+RemoveType .php .php5 .php7 .php8 .phtml .phar .pht
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+
+# 2) No folder listings.
+Options -Indexes
+
+# 3) Block ALL direct web access. Files are served only through
+#    download.php, which checks that the user is logged in.
+Require all denied
