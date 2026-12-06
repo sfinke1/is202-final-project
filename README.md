@@ -123,3 +123,31 @@ Every account uses the password **`password123`**.
 | Upload says "Could not save the file" (Mac) | Run the `chmod` command from step 2. |
 | Upload over XAMPP's 40 MB limit shows PHP warnings | PHP drops any request bigger than `post_max_size` in `php.ini` (40 MB in XAMPP) before the app runs. Files from 10 MB up to that limit get the app's normal "too large" message. |
 | Login fails for a demo user | Open `setup.php` and click **Reset demo passwords**. |
+
+## Deploying to Render (Docker Hub + GitHub Actions)
+
+Every push to `main` runs `.github/workflows/deploy.yml`, which builds the
+Docker image, pushes it to Docker Hub (tagged `latest` and the commit SHA),
+then calls a Render deploy hook so Render pulls that exact image.
+
+The image runs its own MariaDB server when no `DB_HOST` is set, loading
+`schema.sql` and `seed.sql` on startup. No external database is needed. The
+data is temporary: every restart or redeploy resets to the demo data and the
+sample files. (Docker Compose still uses its separate `db` service.)
+
+**1. Docker Hub.** Create a repository named `music-csr` (to use another name,
+add a GitHub Actions *variable* `DOCKERHUB_REPO`). Create an access token under
+Account settings → Personal access tokens (Read & Write).
+
+**2. GitHub secrets.** In the repo, Settings → Secrets and variables → Actions,
+add `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Run the workflow from the
+Actions tab (or push) so the first image is published.
+
+**3. Render service.** New → Web Service → *Existing image* →
+`docker.io/<your-dockerhub-username>/music-csr:latest` (add registry
+credentials if the Docker Hub repo is private). No environment variables are
+required; leave `PORT` unset since Render provides it.
+
+**4. Deploy hook.** In the Render service, Settings → Deploy Hook, copy the URL
+and save it as the GitHub secret `RENDER_DEPLOY_HOOK_URL`. From then on every
+push to `main` deploys automatically.

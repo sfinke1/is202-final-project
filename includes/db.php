@@ -12,6 +12,11 @@ define('DB_HOST', getenv('DB_HOST') !== false ? getenv('DB_HOST') : 'localhost')
 define('DB_NAME', getenv('DB_NAME') !== false ? getenv('DB_NAME') : 'music_csr');
 define('DB_USER', getenv('DB_USER') !== false ? getenv('DB_USER') : 'root');
 define('DB_PASS', getenv('DB_PASS') !== false ? getenv('DB_PASS') : '');
+define('DB_PORT', getenv('DB_PORT') !== false ? getenv('DB_PORT') : '3306');
+// Hosted MySQL (Aiven, TiDB Cloud, etc.) usually requires TLS. Set DB_SSL=true to enable it;
+// DB_SSL_CA may point to the provider's CA file, otherwise the system CA bundle is used.
+define('DB_SSL', filter_var(getenv('DB_SSL'), FILTER_VALIDATE_BOOLEAN));
+define('DB_SSL_CA', getenv('DB_SSL_CA') !== false ? getenv('DB_SSL_CA') : '/etc/ssl/certs/ca-certificates.crt');
 
 // Change this to your own timezone if lesson times look shifted.
 const APP_TIMEZONE = 'America/New_York';
@@ -22,16 +27,21 @@ function db(): PDO
     static $pdo = null;   // created once per request, then reused
 
     if ($pdo === null) {
+        $options = [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // throw on SQL errors
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,       // rows as ['column' => value]
+            PDO::ATTR_EMULATE_PREPARES   => false,                  // real server-side prepared statements
+        ];
+        if (DB_SSL) {
+            $options[PDO::MYSQL_ATTR_SSL_CA] = DB_SSL_CA;
+        }
+
         try {
             $pdo = new PDO(
-                'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',
+                'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4',
                 DB_USER,
                 DB_PASS,
-                [
-                    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION, // throw on SQL errors
-                    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,       // rows as ['column' => value]
-                    PDO::ATTR_EMULATE_PREPARES   => false,                  // real server-side prepared statements
-                ]
+                $options
             );
         } catch (PDOException $ex) {
             http_response_code(500);

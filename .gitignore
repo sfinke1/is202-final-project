@@ -1,0 +1,11 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# User uploads (keep the bundled samples and the .htaccess guard)
+uploads/*
+!uploads/.htaccess
+!uploads/sample_*
+
+.DS_Store
