@@ -60,7 +60,7 @@ require __DIR__ . '/includes/header.php';
     <?php if (isset($_GET['logged_out']) && !$error): ?><div class="flash flash-success">You have been logged out.</div><?php endif; ?>
     <form method="post" action="login.php">
         <?= csrfField() ?>
-        <label>Username
+        <label>CHANGED
             <input type="text" name="username" value="<?= e($username) ?>" required autofocus autocomplete="username">
         </label>
         <label>Password
